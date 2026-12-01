@@ -1,0 +1,10 @@
+node_modules
+.next
+.output
+.wxt
+dist
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+coverage
