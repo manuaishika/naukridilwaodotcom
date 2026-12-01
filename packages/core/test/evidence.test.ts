@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildEvidence, totalYearsExperience } from "../src/evidence.js";
-import { profile } from "./fixtures.js";
+import { buildEvidence, totalYearsExperience } from "../src/evidence";
+import { profile } from "./fixtures";
 
 describe("buildEvidence", () => {
   it("never includes ai_suggested records", () => {

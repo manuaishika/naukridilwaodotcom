@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { analyzeJob, extractJobPosting, matchRequirements } from "../src/job.js";
-import { FakeLlm } from "../src/testing.js";
-import { profile } from "./fixtures.js";
+import { analyzeJob, extractJobPosting, matchRequirements } from "../src/job";
+import { FakeLlm } from "../src/testing";
+import { profile } from "./fixtures";
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 

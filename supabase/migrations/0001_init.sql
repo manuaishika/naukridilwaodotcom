@@ -1,7 +1,6 @@
 -- Initial schema for the AI job application agent.
 -- Every table is user-owned and protected by row-level security.
 
-create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------- enums
 create type provenance as enum ('verified', 'user_provided', 'ai_suggested');

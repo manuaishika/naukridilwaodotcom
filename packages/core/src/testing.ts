@@ -1,4 +1,4 @@
-import type { CompletionRequest, LlmProvider } from "./llm/types.js";
+import type { CompletionRequest, LlmProvider } from "./llm/types";
 
 /** Scripted provider for tests. Each call consumes the next response (string or function). */
 export class FakeLlm implements LlmProvider {

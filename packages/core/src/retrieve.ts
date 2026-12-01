@@ -1,5 +1,5 @@
-import type { QuestionType } from "./classify.js";
-import type { EvidenceItem } from "./types.js";
+import type { QuestionType } from "./classify";
+import type { EvidenceItem } from "./types";
 
 const STOP = new Set(
   `a an the and or but of to in on at for with by from as is are was were be been being it its this that these those

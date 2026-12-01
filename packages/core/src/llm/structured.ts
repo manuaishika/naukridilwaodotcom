@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LlmError, type LlmProvider } from "./types.js";
+import { LlmError, type LlmProvider } from "./types";
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim();

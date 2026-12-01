@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { LlmError, type CompletionRequest, type LlmProvider } from "./types.js";
+import { LlmError, type CompletionRequest, type LlmProvider } from "./types";
 
 export interface AnthropicProviderOptions {
   apiKey?: string;

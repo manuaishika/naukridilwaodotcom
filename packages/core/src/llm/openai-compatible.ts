@@ -1,4 +1,4 @@
-import { LlmError, type CompletionRequest, type LlmProvider } from "./types.js";
+import { LlmError, type CompletionRequest, type LlmProvider } from "./types";
 
 export interface OpenAICompatibleOptions {
   apiKey: string;

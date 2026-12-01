@@ -1,5 +1,5 @@
-import type { DetectedField } from "./scan.js";
-import { clean } from "./dom.js";
+import type { DetectedField } from "./scan";
+import { clean } from "./dom";
 
 export interface FillOutcome {
   key: string;

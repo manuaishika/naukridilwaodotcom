@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { generateAnswers, type FormQuestion } from "../src/answer.js";
-import { FakeLlm } from "../src/testing.js";
-import { profile } from "./fixtures.js";
+import { generateAnswers, type FormQuestion } from "../src/answer";
+import { FakeLlm } from "../src/testing";
+import { profile } from "./fixtures";
 
 const q = (label: string, extra: Partial<FormQuestion> = {}): FormQuestion => ({ key: label, label, ...extra });
 const job = { title: "Staff Engineer", company: "Stripe", summary: "Lead payments infrastructure." };

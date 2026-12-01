@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkGrounding } from "../src/grounding.js";
+import { checkGrounding } from "../src/grounding";
 
 const src = ["Led a team of 5 engineers to migrate the checkout service to Kubernetes at Acme Payments"];
 

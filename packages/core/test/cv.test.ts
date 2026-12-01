@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extractProfileFromCvText } from "../src/cv.js";
-import { FakeLlm } from "../src/testing.js";
+import { extractProfileFromCvText } from "../src/cv";
+import { FakeLlm } from "../src/testing";
 
 const CV = `Jane Roe
 jane@roe.dev | +1 415 555 0100 | San Francisco, CA

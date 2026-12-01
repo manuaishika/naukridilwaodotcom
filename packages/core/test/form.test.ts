@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generateAnswers } from "../src/answer.js";
-import { detectValidationErrors, fillAll, fillField, scanForm } from "../src/form/index.js";
-import { matchOption } from "../src/form/fill.js";
-import { FakeLlm } from "../src/testing.js";
-import { profile } from "./fixtures.js";
+import { generateAnswers } from "../src/answer";
+import { detectValidationErrors, fillAll, fillField, scanForm } from "../src/form/index";
+import { matchOption } from "../src/form/fill";
+import { FakeLlm } from "../src/testing";
+import { profile } from "./fixtures";
 
 const GREENHOUSE_LIKE = `
 <form id="app" action="/submit">

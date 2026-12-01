@@ -1,4 +1,4 @@
-export * from "./scan.js";
-export * from "./fill.js";
-export * from "./validate.js";
-export { queryAllDeep } from "./dom.js";
+export * from "./scan";
+export * from "./fill";
+export * from "./validate";
+export { queryAllDeep } from "./dom";

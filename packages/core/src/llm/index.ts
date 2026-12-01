@@ -1,11 +1,11 @@
-import { AnthropicProvider } from "./anthropic.js";
-import { OpenAICompatibleProvider } from "./openai-compatible.js";
-import type { LlmProvider } from "./types.js";
+import { AnthropicProvider } from "./anthropic";
+import { OpenAICompatibleProvider } from "./openai-compatible";
+import type { LlmProvider } from "./types";
 
-export * from "./types.js";
-export { generateStructured } from "./structured.js";
-export { AnthropicProvider } from "./anthropic.js";
-export { OpenAICompatibleProvider } from "./openai-compatible.js";
+export * from "./types";
+export { generateStructured } from "./structured";
+export { AnthropicProvider } from "./anthropic";
+export { OpenAICompatibleProvider } from "./openai-compatible";
 
 /**
  * Build a provider from environment variables (server-side only).

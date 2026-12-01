@@ -1,4 +1,4 @@
-import type { CareerProfile } from "../src/types.js";
+import type { CareerProfile } from "../src/types";
 
 export const profile: CareerProfile = {
   contact: {

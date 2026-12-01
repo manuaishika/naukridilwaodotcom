@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyQuestion } from "../src/classify.js";
+import { classifyQuestion } from "../src/classify";
 
 const cases: Array<[string, string, string]> = [
   ["First Name *", "first_name", "direct"],

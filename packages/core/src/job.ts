@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { generateStructured } from "./llm/structured.js";
-import type { LlmProvider } from "./llm/types.js";
-import { buildEvidence } from "./evidence.js";
-import { retrieveEvidence, tokenize } from "./retrieve.js";
-import type { CareerProfile } from "./types.js";
+import { generateStructured } from "./llm/structured";
+import type { LlmProvider } from "./llm/types";
+import { buildEvidence } from "./evidence";
+import { retrieveEvidence, tokenize } from "./retrieve";
+import type { CareerProfile } from "./types";
 
 // ------------------------------------------------------ page extraction
 

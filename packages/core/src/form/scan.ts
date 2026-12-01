@@ -1,4 +1,4 @@
-import { byId, clean, isVisible, queryAllDeep, textWithoutControls, type Root } from "./dom.js";
+import { byId, clean, isVisible, queryAllDeep, textWithoutControls, type Root } from "./dom";
 
 export type FieldKind =
   | "text" | "email" | "tel" | "url" | "number" | "date" | "textarea"

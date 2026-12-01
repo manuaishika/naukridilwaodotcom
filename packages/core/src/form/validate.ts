@@ -1,5 +1,5 @@
-import { byId, clean, isVisible, queryAllDeep, type Root } from "./dom.js";
-import { labelFor } from "./scan.js";
+import { byId, clean, isVisible, queryAllDeep, type Root } from "./dom";
+import { labelFor } from "./scan";
 
 export interface ValidationIssue {
   label: string;

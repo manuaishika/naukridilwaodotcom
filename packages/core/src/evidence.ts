@@ -1,4 +1,4 @@
-import type { CareerProfile, EvidenceItem } from "./types.js";
+import type { CareerProfile, EvidenceItem } from "./types";
 
 const range = (start?: string | null, end?: string | null, current?: boolean) => {
   if (!start && !end) return "";

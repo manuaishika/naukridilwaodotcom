@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { classifyQuestion, type QuestionType, type Strategy } from "./classify.js";
-import { buildEvidence, totalYearsExperience } from "./evidence.js";
-import { checkGrounding } from "./grounding.js";
-import { generateStructured } from "./llm/structured.js";
-import type { LlmProvider } from "./llm/types.js";
-import { findSavedAnswer, retrieveEvidence, TYPE_CONFIG } from "./retrieve.js";
-import type { CareerProfile, Confidence, EvidenceItem, Provenance } from "./types.js";
+import { classifyQuestion, type QuestionType, type Strategy } from "./classify";
+import { buildEvidence, totalYearsExperience } from "./evidence";
+import { checkGrounding } from "./grounding";
+import { generateStructured } from "./llm/structured";
+import type { LlmProvider } from "./llm/types";
+import { findSavedAnswer, retrieveEvidence, TYPE_CONFIG } from "./retrieve";
+import type { CareerProfile, Confidence, EvidenceItem, Provenance } from "./types";
 
 export interface FormQuestion {
   /** stable key from the form scanner */

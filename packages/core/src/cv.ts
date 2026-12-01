@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { generateStructured } from "./llm/structured.js";
-import type { LlmProvider } from "./llm/types.js";
-import { tokenize } from "./retrieve.js";
-import type { Achievement, Education, Experience, Project, Skill } from "./types.js";
+import { generateStructured } from "./llm/structured";
+import type { LlmProvider } from "./llm/types";
+import { tokenize } from "./retrieve";
+import type { Achievement, Education, Experience, Project, Skill } from "./types";
 
 const ExtractedSchema = z.object({
   fullName: z.string().nullable(),
