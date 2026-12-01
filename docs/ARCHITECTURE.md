@@ -94,9 +94,17 @@ without any LLM call.
   not a service worker). Safari: built by WXT then converted with
   `xcrun safari-web-extension-converter` (macOS + Xcode only) — see
   `docs/SAFARI.md`.
-* Host access uses `optional_host_permissions`; users grant per-site access instead
-  of a blanket `<all_urls>` at install. Known ATS hosts are listed up front for
-  one-click activation.
+* No blanket host access. The manifest requests only `storage`, `activeTab` and
+  `scripting`, plus host access to our own web app and Supabase auth endpoint. The
+  assistant is injected into a page only when the user clicks the toolbar button
+  (`activeTab` + `scripting.executeScript`). A build test asserts the manifests contain no
+  `<all_urls>` / `*://*/*`. Limitation: `activeTab` does not cover cross-origin iframes,
+  so forms embedded from another origin (some ATS embeds) are not reachable yet; the
+  planned fix is optional per-host permissions for known ATS domains.
+* Pairing: the signed-in web app posts the session to itself; a content script that runs
+  only on the web app's origin forwards it to the background worker, which refuses to
+  accept a session from any other origin. The background refreshes it via Supabase's
+  public refresh endpoint.
 * Safari on iOS/iPadOS is out of scope initially.
 
 ## 4. Database schema
@@ -125,15 +133,15 @@ Each milestone leaves the repo building and tested.
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Architecture, schema, monorepo scaffolding | this PR |
-| M1 | Core: provenance/evidence, question classifier, retriever, answer engine + grounding, LLM providers (tested with fake providers) | this PR |
-| M2 | Core: form detection + autofill (tested on DOM fixtures) | this PR |
-| M3 | Core: job extraction (JSON-LD + heuristics), requirement matching, CV text → profile | this PR |
-| M4 | Web: auth, profile CRUD/review, CV upload + extraction, API routes | planned |
-| M5 | Extension: scan, review panel, fill, save (Chrome build) | planned |
-| M6 | Applications dashboard, saved answers, CV versions | planned |
-| M7 | Firefox/Edge builds verified; Safari packaging verified on a Mac | planned |
-| M8 | Embedding-based retrieval (pgvector), custom comboboxes, file upload fields | later |
+| M0 | Architecture, schema, monorepo scaffolding | done |
+| M1 | Core: provenance/evidence, question classifier, retriever, answer engine + grounding, LLM providers | done (fake-LLM tests; not yet run against a live model) |
+| M2 | Core: form detection + autofill | done (DOM fixtures; not yet run on real ATS pages) |
+| M3 | Core: job extraction (JSON-LD + heuristics), requirement matching, CV text → profile | done (same caveat) |
+| M4 | Web: auth, profile CRUD/review, CV upload + extraction, API routes | done in code; builds; RLS schema tested in PGlite; **not run against a live Supabase project** |
+| M5 | Extension: scan, review panel, fill, save | done; builds for Chrome/Edge/Firefox/Safari; **not loaded in a real browser yet** |
+| M6 | Applications dashboard, saved answers | dashboard + status tracking done; **CV versions UI, saved-answer capture from the extension, answer history view: not built** |
+| M7 | Firefox/Edge verified in browsers; Safari packaged and tested on a Mac | planned (see docs/SAFARI.md) |
+| M8 | Embedding retrieval (pgvector), custom comboboxes, file-upload fields, OCR for scanned PDFs | later |
 
 ## 6. Technical risks
 
@@ -147,7 +155,7 @@ Each milestone leaves the repo building and tested.
 | Safari differences / distribution | Slower reach | Shared code, MV3 where supported, documented converter flow; macOS Safari first; requires Apple Developer account. Cannot be verified in CI on Linux. |
 | Extension store review | Launch delay | Minimal permissions, clear privacy policy, optional host permissions. |
 | Auth in an extension | Token leakage | Short-lived JWT, stored in extension local storage, API verifies it and enforces RLS per user. |
-| LLM cost/latency | Slow Scan & Fill | Deterministic fills skip the LLM; one batched call per application; streaming and caching later. |
+| LLM cost/latency | Slow Scan & Fill | Deterministic fills (contact fields, saved answers, sensitive prefs, years) skip the LLM entirely; only open-ended questions with strong evidence call the model, up to 3 in parallel (one call per question, so each prompt contains only that question's evidence). Streaming/caching later. |
 | Lexical retrieval misses paraphrases | `needs_input` shown when evidence exists | Synonym expansion per question type now; embeddings in M8. Errors fail safe (ask the user). |
 
 ## 7. What is verified vs. not (kept current in the README)

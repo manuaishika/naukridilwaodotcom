@@ -5,6 +5,7 @@ export * from "./retrieve";
 export * from "./grounding";
 export * from "./answer";
 export * from "./job";
+export * from "./job-page";
 export * from "./cv";
 export * from "./llm/index";
 export * from "./form/index";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { analyzeJob, extractJobPosting, matchRequirements } from "../src/job";
+import { extractJobPosting } from "../src/job-page";
+import { analyzeJob, matchRequirements } from "../src/job";
 import { FakeLlm } from "../src/testing";
 import { profile } from "./fixtures";
 
