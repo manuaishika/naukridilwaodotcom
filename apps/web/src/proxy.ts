@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /** Refresh the Supabase session cookie and send signed-out visitors to /login. */
 export async function proxy(request: NextRequest) {
+  if (process.env.DEMO_MODE === "1") return NextResponse.next(); // demo: no sign-in
   let response = NextResponse.next({ request });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
@@ -15,7 +16,9 @@ export async function proxy(request: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getUser();
-  if (!data.user && !request.nextUrl.pathname.startsWith("/login")) {
+  const path = request.nextUrl.pathname;
+  const isPublic = path === "/" || path.startsWith("/login");
+  if (!data.user && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return response;

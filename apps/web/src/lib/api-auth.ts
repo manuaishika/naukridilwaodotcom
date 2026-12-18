@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { demoClient } from "./demo/client";
+import { DEMO_USER_ID, isDemo } from "./demo";
 import { cookieClient } from "./supabase/server";
 
 export interface AuthedContext {
@@ -13,6 +15,7 @@ export interface AuthedContext {
  * Either way queries run as the user, so row-level security applies.
  */
 export async function authenticate(req: Request): Promise<AuthedContext | null> {
+  if (isDemo()) return { supabase: demoClient(), userId: DEMO_USER_ID };
   const header = req.headers.get("authorization");
   if (header?.toLowerCase().startsWith("bearer ")) {
     const token = header.slice(7).trim();

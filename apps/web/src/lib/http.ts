@@ -27,6 +27,7 @@ export async function handle<S extends z.ZodType | null>(
   try {
     return await fn(ctx, body as never);
   } catch (e) {
+    if (e instanceof Error && e.name === "AiNotConfiguredError") return fail(503, e.message);
     // Never log request bodies: they contain career data.
     console.error("api error:", e instanceof Error ? e.name + ": " + e.message : "unknown");
     return fail(500, "Something went wrong");

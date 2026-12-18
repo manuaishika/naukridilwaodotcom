@@ -54,9 +54,39 @@ pnpm typecheck
 AI provider is chosen by env: `AI_PROVIDER=anthropic` (default model `claude-opus-5-5`, override with `AI_MODEL`) or
 `AI_PROVIDER=openai` for any OpenAI-compatible endpoint.
 
+## Try the web app with no accounts or keys (demo mode)
+
+```bash
+pnpm install
+DEMO_MODE=1 pnpm --filter @jobagent/web dev      # or: build, then DEMO_MODE=1 ... start
+```
+
+Open http://localhost:3000. Demo mode swaps Supabase for an in-memory stand-in seeded with a **fictional**
+applicant, so every page and every API route (apart from the AI ones) works: applications and status changes,
+profile review (“Looks right” / “Confirm all”), editing records, settings, data export. A banner on every page says
+it is a demo, and “Reset sample data” restores the seed. AI features (answer generation, job analysis, CV
+extraction) are **off** in demo mode and return a clear message; add a model key to use them. It is
+off unless `DEMO_MODE=1` is set exactly.
+
+### Screenshots
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![Applications dashboard](docs/screenshots/dashboard.png) |
+| ![Profile review](docs/screenshots/profile.png) | ![Dashboard on a phone](docs/screenshots/mobile-dashboard.png) |
+
+The extension panel (the real built script on a sample application form). **The API replies in these two
+shots are canned**, because no model or backend was connected; the filling and review behaviour is the real code:
+
+| Review before filling | After “Fill application” |
+|---|---|
+| ![Panel: review](docs/screenshots/extension-panel-review.png) | ![Panel: filled](docs/screenshots/extension-panel-filled.png) |
+
+The product name “Jobwise” is a placeholder: change `APP_NAME` in `apps/web/src/lib/brand.ts`.
+
 ## What is and isn't verified
 
-Verified by automated tests (127 passing): classification, evidence/provenance filtering, retrieval,
+Verified by automated tests (148 passing): classification, evidence/provenance filtering, retrieval,
 grounding, the answer engine (with a scripted fake model), CV-extraction hallucination filtering, job
 extraction, form detection/fill/validation on DOM fixtures, the database schema + row-level security
 (in an in-process Postgres with Supabase stubs), session/token handling, the assistant's review flow,
@@ -66,10 +96,10 @@ and the real built extension bundles (minimal permissions, no SDK/keys shipped, 
 
 * Any call to a real LLM. The Anthropic adapter type-checks against the SDK, but has not been run; the
   OpenAI-compatible adapter has not been run either. Answer *quality* is therefore untested.
-* A live Supabase project: auth, storage uploads, and the API routes end to end.
+* A live Supabase project: real auth and storage. The API routes are exercised end to end only against the in-memory demo store.
 * Loading the extension in Chrome/Edge/Firefox/Safari, or filling a real ATS (Greenhouse, Lever, Workday…).
   Real pages will expose cases the fixtures don't.
-* PDF/DOCX text extraction on real CVs (libraries wired up, untested on files).
+* PDF/DOCX text extraction on real-world CVs. PDF text extraction is tested on a hand-built PDF; DOCX is not tested.
 * Safari conversion/signing (see [docs/SAFARI.md](docs/SAFARI.md)).
 
 **Known gaps:** custom dropdowns (React-Select, Workday), file-upload fields, rich-text editors and

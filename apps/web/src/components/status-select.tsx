@@ -11,7 +11,7 @@ export function StatusSelect({ id, initial }: { id: string; initial: string }) {
   return (
     <span>
       <select
-        className="input !w-auto !py-1"
+        className={`pill pill-${value} cursor-pointer`} aria-label="Application status"
         value={value}
         onChange={async (e) => {
           const prev = value;

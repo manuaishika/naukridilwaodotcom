@@ -76,7 +76,7 @@ export function RecordCard(props: {
             {props.fields.map((f) => {
               const v = props.values[f.name];
               const text = Array.isArray(v) ? v.map((x) => `• ${x}`).join("\n") : v == null ? "" : String(v);
-              return text ? <div key={f.name}><dt className="muted inline text-xs">{f.label}: </dt><dd className="inline whitespace-pre-line">{text}</dd></div> : null;
+              return text && text !== props.title ? <div key={f.name}><dt className="muted inline text-xs">{f.label}: </dt><dd className="inline whitespace-pre-line">{text}</dd></div> : null;
             })}
           </dl>
           <div className="flex flex-wrap gap-2 pt-1">

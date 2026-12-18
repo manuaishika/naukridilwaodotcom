@@ -5,6 +5,7 @@ import { loadRows } from "@/lib/load-profile";
 import { cookieClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Profile" };
 
 const F: Record<string, Field[]> = {
   experiences: [
@@ -53,17 +54,27 @@ export default async function Profile() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">Your career profile</h1>
-      <p className="muted text-sm">
-        Everything the agent writes is built from these records. <span className="badge badge-verified">verified</span>{" "}
-        <span className="badge badge-user_provided">user provided</span> records are used.{" "}
-        <span className="badge badge-ai_suggested">ai suggested</span> records are ignored until you confirm them.
-      </p>
+      <div className="space-y-2">
+        <h1 className="page-title">Your career profile</h1>
+        <p className="lede">Every answer is built only from these records, and each one shows where it came from.</p>
+      </div>
+
+      <div className="card space-y-3">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <span className="flex items-center gap-2"><span className="badge badge-verified">verified</span><span className="muted">confirmed and backed by a document. Used.</span></span>
+          <span className="flex items-center gap-2"><span className="badge badge-user_provided">user provided</span><span className="muted">you entered or confirmed it. Used.</span></span>
+          <span className="flex items-center gap-2"><span className="badge badge-ai_suggested">ai suggested</span><span className="muted">imported, awaiting your review. Ignored.</span></span>
+        </div>
+        <nav aria-label="Sections" className="flex flex-wrap gap-1">
+          <a className="nav-link" href="#contact">Contact</a>
+          {SECTIONS.map(([t, h]) => <a key={t} className="nav-link" href={`#${t}`}>{h} <span className="muted">{((rows as any)[t] as any[]).length}</span></a>)}
+        </nav>
+      </div>
 
       {pendingCount > 0 && <AcceptAll tables={pending.filter((x) => x.n).map((x) => x.t)} count={pendingCount} />}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Contact</h2>
+      <section id="contact" className="scroll-mt-20 space-y-3">
+        <h2 className="serif text-xl font-semibold">Contact</h2>
         <ContactForm initial={{
           full_name: p.full_name ?? "", email: p.email ?? "", phone: p.phone ?? "", location: p.location ?? "",
           headline: p.headline ?? "", summary: p.summary ?? "",
@@ -74,8 +85,8 @@ export default async function Profile() {
       {SECTIONS.map(([table, heading]) => {
         const list = (rows as any)[table] as Array<Record<string, any>>;
         return (
-          <section key={table} className="space-y-3">
-            <h2 className="text-lg font-semibold">{heading}</h2>
+          <section key={table} id={table} className="scroll-mt-20 space-y-3">
+            <h2 className="serif text-xl font-semibold">{heading}</h2>
             {list.map((r) => (
               <RecordCard key={r.id} table={table} id={r.id} provenance={r.provenance} title={titleOf[table]!(r)} fields={F[table]!} values={r} />
             ))}

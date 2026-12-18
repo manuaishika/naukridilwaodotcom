@@ -150,3 +150,17 @@ describe("assistant flow (real DOM, fake API)", () => {
     expect(calls.find((x) => x.path === "/api/v1/applications")).toBeUndefined();
   });
 });
+
+describe("job title prefill from the page title", () => {
+  it.each([
+    ["Staff Engineer, Payments | Example Co", "Staff Engineer, Payments", "Example Co"],
+    ["Backend Engineer - Acme", "Backend Engineer", "Acme"],
+    ["Apply", "Apply", ""],
+    ["Senior Dev - Platform - Initech", "Senior Dev", ""], // ambiguous: don't guess a company
+  ])("%s", (title, role, company) => {
+    const { c } = setup([]);
+    document.title = title;
+    c.scan();
+    expect([c.title, c.company]).toEqual([role, company]);
+  });
+});

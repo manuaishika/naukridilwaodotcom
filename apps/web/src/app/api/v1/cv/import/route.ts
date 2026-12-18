@@ -41,7 +41,12 @@ export async function POST(req: Request) {
     if (!["cv", "certificate", "transcript", "portfolio", "linkedin_export", "other"].includes(kind)) return fail(400, "Unknown document kind");
 
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const parsed = await toText(bytes);
+    let parsed: Awaited<ReturnType<typeof toText>>;
+    try {
+      parsed = await toText(bytes);
+    } catch {
+      return fail(422, "We couldn't read this file. Is it a valid, unprotected PDF or DOCX?");
+    }
     if (!parsed) return fail(415, "Only PDF and DOCX files are supported");
     const text = parsed.text.trim();
     if (text.length < 200) {
@@ -103,6 +108,7 @@ export async function POST(req: Request) {
       discardedAsUnsupported: ex.dropped.length,
     });
   } catch (e) {
+    if (e instanceof Error && e.name === "AiNotConfiguredError") return fail(503, e.message);
     console.error("cv import error:", e instanceof Error ? e.name + ": " + e.message : "unknown");
     return fail(500, "Could not import this file");
   }

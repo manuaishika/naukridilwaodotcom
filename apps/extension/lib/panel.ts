@@ -85,7 +85,9 @@ export function mountPanel(deps: Omit<ControllerDeps, "onChange"> & { webOrigin:
 
     const showEditor = !!r && r.strategy !== "skip";
     if (showEditor) {
-      const area = h(doc, "textarea", { value: i.text, placeholder: i.options ? `One of: ${i.options.slice(0, 6).join(" / ")}` : "Write your own answer…" });
+      const placeholder = i.options ? `One of: ${i.options.slice(0, 6).join(" / ")}` : "Write your own answer…";
+      // short fields get a one-line box; only long-form questions get a textarea
+      const area = i.kind === "textarea" ? h(doc, "textarea", { value: i.text, placeholder }) : h(doc, "input", { type: "text", value: i.text, placeholder });
       area.addEventListener("input", () => controller.edit(i.key, area.value));
       card.append(area);
       card.append(h(doc, "label", { class: "small" },

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/supabase/browser";
 
-export default function Login() {
+export function LoginForm() {
   const router = useRouter();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
@@ -29,8 +29,8 @@ export default function Login() {
   }
 
   return (
-    <form onSubmit={submit} className="card mx-auto max-w-sm space-y-3">
-      <h1 className="text-xl font-semibold">{mode === "in" ? "Sign in" : "Create account"}</h1>
+    <form onSubmit={submit} className="card mx-auto max-w-sm space-y-3 p-6">
+      <h1 className="page-title !text-2xl">{mode === "in" ? "Sign in" : "Create account"}</h1>
       <input className="input" type="email" required placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       <input className="input" type="password" required minLength={8} placeholder="Password (8+ characters)" autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
       {msg && <p className="text-sm text-red-600">{msg}</p>}

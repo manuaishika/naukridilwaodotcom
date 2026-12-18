@@ -3,7 +3,7 @@ import { ConnectExtension } from "@/components/connect-extension";
 export default function ExtensionPage() {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Browser extension</h1>
+      <h1 className="page-title">Browser extension</h1>
       <ol className="list-decimal space-y-1 pl-5 text-sm">
         <li>Install the extension for your browser (Chrome, Edge, Firefox; Safari on Mac via the companion app).</li>
         <li>Come back to this page and press <em>Connect</em>.</li>

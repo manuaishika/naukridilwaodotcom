@@ -75,8 +75,11 @@ export class Controller {
     if (this.posting) {
       this.company ||= this.posting.company ?? "";
       this.title ||= this.posting.title ?? "";
-    } else {
-      this.title ||= this.deps.doc.title.slice(0, 120);
+    } else if (!this.title) {
+      // Page titles look like "Role | Company" or "Role - Company". Prefill only; the user can edit both.
+      const parts = this.deps.doc.title.split(/\s+[|\u2013\u2014-]\s+/).map((x) => x.trim()).filter(Boolean);
+      this.title = (parts[0] ?? "").slice(0, 120);
+      if (parts.length === 2) this.company ||= parts[1]!.slice(0, 120);
     }
     const previous = new Map(this.items.map((i) => [i.key, i]));
     this.items = buildReviewItems(this.fields.map(describeField), []).map((fresh) => previous.get(fresh.key) ?? fresh);

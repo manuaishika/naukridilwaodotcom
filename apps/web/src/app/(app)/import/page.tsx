@@ -24,7 +24,7 @@ export default function ImportCv() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Import your CV</h1>
+      <h1 className="page-title">Import your CV</h1>
       <p className="muted text-sm">PDF or DOCX, up to 5 MB. Text is read from the file and turned into profile records that you then review. Scanned (image-only) PDFs are not supported yet.</p>
       <form onSubmit={upload} className="card space-y-3">
         <select name="kind" className="input" defaultValue="cv">
