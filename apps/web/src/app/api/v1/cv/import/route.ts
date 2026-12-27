@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { authenticate } from "@/lib/api-auth";
 import { getProvider } from "@/lib/ai";
 import { fail } from "@/lib/http";
+import { insertExtracted } from "@/lib/insert-extracted";
 
 export const maxDuration = 120;
 
@@ -69,19 +70,7 @@ export async function POST(req: Request) {
     if (kind !== "cv") return NextResponse.json({ documentId: doc.id, extracted: null });
 
     const ex = await extractProfileFromCvText(getProvider(), text, doc.id);
-    const withOwner = <T extends object>(rows: T[]) => rows.map((r) => ({ ...r, user_id: userId, source_document_id: doc.id }));
-    const snake = (o: Record<string, unknown>) =>
-      Object.fromEntries(Object.entries(o).filter(([k]) => k !== "sourceDocumentId").map(([k, v]) => [k.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase()), v]));
-
-    const inserts = [
-      ["experiences", ex.experiences], ["education", ex.education], ["skills", ex.skills],
-      ["projects", ex.projects], ["achievements", ex.achievements],
-    ] as const;
-    for (const [table, rows] of inserts) {
-      if (!rows.length) continue;
-      const { error } = await supabase.from(table).insert(withOwner(rows.map((r) => snake(r as never))));
-      if (error) throw new Error(`${table}: ${error.message}`);
-    }
+    await insertExtracted(supabase, userId, ex, doc.id);
 
     // Contact details: fill only what is currently empty. Never overwrite what the user entered.
     const { data: existing } = await supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle();

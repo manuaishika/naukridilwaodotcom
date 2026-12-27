@@ -9,7 +9,7 @@ export type QuestionType =
   | "location" | "city" | "country"
   | "linkedin" | "github" | "portfolio" | "website"
   | "current_company" | "current_title"
-  | "years_experience"
+  | "years_experience" | "school"
   // sensitive: only an explicit user-saved value may be used
   | "work_authorization" | "sponsorship" | "salary" | "notice_period" | "relocation"
   | "eeo_gender" | "eeo_ethnicity" | "eeo_veteran" | "eeo_disability"
@@ -20,6 +20,8 @@ export type QuestionType =
   | "behavioral_initiative"
   | "motivation_company" | "motivation_role" | "strengths" | "weaknesses"
   | "about_you" | "skills_experience" | "cover_letter" | "additional_info"
+  // open-ended, research/fellowship applications
+  | "research_project" | "research_proposal" | "field_opinion" | "interest_keywords" | "mentor_choice"
   | "open_ended"
   // not answerable from a career profile
   | "referral_source" | "file_upload" | "unknown";
@@ -51,6 +53,9 @@ const norm = (s: string) =>
 
 // Order matters: sensitive and long-form rules are checked before short direct ones.
 const RULES: Rule[] = [
+  // ---- legal statements first: they often mention salary, criminal history, visas, etc.
+  { type: "consent", strategy: "sensitive", test: /\bi (hereby )?(agree|consent|acknowledge|certify|confirm|accept|authori[sz]e|understand)\b|you (confirm|agree|certify|acknowledge) that/ },
+
   // ---- sensitive
   { type: "work_authorization", strategy: "sensitive", test: /(authori[sz]ed|legally|eligible|right|permit|permission|visa status).{0,40}(work|employment)|work (authori[sz]ation|permit|eligibility|status)|work in the (u\.?s|united states|uk|eu|country)/ },
   { type: "sponsorship", strategy: "sensitive", test: /sponsor/ },
@@ -63,6 +68,13 @@ const RULES: Rule[] = [
   { type: "eeo_disability", strategy: "sensitive", test: /disabilit|handicap/ },
   { type: "criminal_record", strategy: "sensitive", test: /convict|criminal|felony|background check/ },
   { type: "consent", strategy: "sensitive", test: /i (agree|consent|acknowledge|certify|confirm|accept)|terms (and|&) conditions|privacy (policy|notice)|data (processing|protection)|gdpr|read and (understood|agree)/ },
+
+  // ---- research / fellowship applications (long, specific prompts: check before the generic rules)
+  { type: "mentor_choice", strategy: "open_ended", test: /\bmentors?\b.*(work with|prefer|choose|select)|who would you like to work with|preferred (mentor|supervisor|advisor|host)/ },
+  { type: "interest_keywords", strategy: "open_ended", test: /keywords?\b/ },
+  { type: "research_proposal", strategy: "open_ended", test: /(research (question|problem|idea|direction)|problem).{0,60}(excited|like|want|hope|interested).{0,30}(work|pursue|explore|tackle)|what would you (like to )?(work on|research)|research (proposal|statement|interests)/ },
+  { type: "field_opinion", strategy: "open_ended", test: /(recent|latest) (advance|paper|development|breakthrough|result|work)|(advance|paper|trend).{0,60}(most )?(exciting|interesting|surprising)/ },
+  { type: "research_project", strategy: "open_ended", test: /(research|favou?rite|best|most (exciting|important|significant)).{0,40}project|project.{0,80}(most )?(exciting|important|proud)/ },
 
   // ---- open-ended: behavioural
   { type: "behavioral_leadership", strategy: "open_ended", test: /leadership|led a team|lead a team|managed a team|took the lead|leader\b/ },
@@ -91,6 +103,7 @@ const RULES: Rule[] = [
   { type: "years_experience", strategy: "direct", test: /(how many )?years?.{0,20}(of )?(professional |relevant |work |total )?experience|total experience|years of experience/ },
   { type: "first_name", strategy: "direct", test: /^(legal )?(first|given|preferred) name$|^first name|given name|forename/ },
   { type: "last_name", strategy: "direct", test: /^(legal )?(last|family|sur) ?name|family name|surname/ },
+  { type: "school", strategy: "direct", test: /^(school|university|college|institution)\b|(enter|name of) (the |your )?(school|university|college)/ },
   { type: "email", strategy: "direct", test: /e-?mail/ },
   { type: "phone", strategy: "direct", test: /phone|mobile|telephone|contact number|cell/ },
   { type: "linkedin", strategy: "direct", test: /linked ?in/ },
@@ -104,6 +117,15 @@ const RULES: Rule[] = [
   { type: "city", strategy: "direct", test: /^city\b|^town\b|city of residence/ },
   { type: "location", strategy: "direct", test: /location|address|where (are you|do you) (based|live|located)|residence|current city/ },
 ];
+
+/**
+ * Fields the assistant must never complete, whoever supplied the value: agreements,
+ * certifications and criminal-history declarations are the applicant's own act.
+ */
+export function mustAnswerYourself(label: string): boolean {
+  const { type } = classifyQuestion(label);
+  return type === "consent" || type === "criminal_record";
+}
 
 /** Classify a form field/question from its label text and optional hints. */
 export function classifyQuestion(question: string, hints: FieldHints = {}): Classification {

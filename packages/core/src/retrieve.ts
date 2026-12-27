@@ -53,6 +53,11 @@ export interface TypeConfig {
   mode: EvidenceMode;
   /** Information only the applicant can supply; always reported as missing. */
   needsFromUser?: (ctx: { company?: string | null }) => string | null;
+  /**
+   * The question asks for the applicant's own ideas or views. A draft is offered, but it is
+   * never marked confident or pre-approved: only they can say it is what they think.
+   */
+  opinion?: boolean;
   /** Sentences to ask the user when evidence is insufficient. */
   ask: (ctx: { company?: string | null; question: string }) => string;
 }
@@ -76,6 +81,11 @@ export const TYPE_CONFIG: Partial<Record<QuestionType, TypeConfig>> = {
   strengths: { mode: "profile", ask: () => "Add some experience or achievements to your profile so we can describe your strengths." },
   about_you: { mode: "profile", ask: () => "Add a summary or some experience to your profile so we can introduce you." },
   cover_letter: { mode: "profile", ask: () => "Add some experience or education to your profile so we can write a cover letter." },
+  research_project: { mode: "profile", ask: () => "Add a research project to your profile (what you asked, what you did, what you found)." },
+  research_proposal: { mode: "profile", opinion: true, ask: () => "What problem would you want to work on, and why? One or two rough sentences is enough to start from." },
+  field_opinion: { mode: "user_only", ask: () => "Which recent paper or result genuinely excited you, and why? Name it and we can help you shape the answer." },
+  interest_keywords: { mode: "profile", opinion: true, ask: () => "Give one to three keywords for your interests." },
+  mentor_choice: { mode: "user_only", ask: () => "Choose who you want to work with. We never pick people for you." },
   weaknesses: { mode: "user_only", ask: () => "Weaknesses are personal reflections we cannot infer from a CV. Write your own short answer (we will save it for next time)." },
   additional_info: { mode: "user_only", ask: () => "Is there anything else you want to add? (We will not invent anything.)" },
 };

@@ -1,4 +1,5 @@
 import type { DetectedField } from "./scan";
+import { mustAnswerYourself } from "../classify";
 import { clean } from "./dom";
 
 export interface FillOutcome {
@@ -40,12 +41,16 @@ export function matchOption(options: string[], value: string): number {
     }
   }
 
+  // "India" -> "India +91", not "British Indian Ocean Territory"
+  const starts = normalized.map((o, idx) => ({ o, idx })).filter(({ o }) => o.startsWith(v + " "));
+  if (starts.length === 1) return starts[0]!.idx;
+
   // unique containment either way ("Female" vs "Female (she/her)")
   const contains = normalized.map((o, idx) => ({ o, idx })).filter(({ o }) => o.includes(v) || (o.length > 2 && v.includes(o)));
   return contains.length === 1 ? contains[0]!.idx : -1;
 }
 
-function dispatch(el: HTMLElement, types: string[]) {
+export function dispatch(el: HTMLElement, types: string[]) {
   for (const t of types) {
     const init = { bubbles: true, cancelable: true, composed: true };
     el.dispatchEvent(t === "input" ? new InputEvent("input", { ...init, inputType: "insertText" }) : new Event(t, init));
@@ -53,7 +58,7 @@ function dispatch(el: HTMLElement, types: string[]) {
 }
 
 /** Set a value the way a user would, so React/Vue/Angular controlled inputs notice it. */
-function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) {
+export function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) {
   const proto =
     el instanceof el.ownerDocument.defaultView!.HTMLTextAreaElement
       ? el.ownerDocument.defaultView!.HTMLTextAreaElement.prototype
@@ -79,6 +84,7 @@ export function fillField(field: DetectedField, value: string, opts: FillOptions
   if (!field.element.isConnected) return fail("Field is no longer on the page");
   if (field.hasValue && !opts.overwrite) return skip("You already filled this in");
   if (value == null || value === "") return skip("No answer to fill");
+  if (mustAnswerYourself(field.label)) return skip("Agreements and certifications are yours to complete");
 
   const el = field.element;
   el.focus?.();
@@ -95,7 +101,10 @@ export function fillField(field: DetectedField, value: string, opts: FillOptions
       dispatch(input, ["input", "change"]);
       input.blur?.();
       dispatch(input, ["blur", "focusout"]);
-      return input.value === value ? { key, status: "filled", value } : fail("The page rejected the value");
+      // Phone widgets reformat what you type ("98765 43210"), so compare digits, not text.
+      const digits = (x: string) => x.replace(/\D/g, "").replace(/^0+/, "");
+      const same = input.value === value || (field.kind === "tel" && digits(input.value) !== "" && digits(value).endsWith(digits(input.value)) && digits(input.value).length >= 7);
+      return same ? { key, status: "filled", value: input.value } : fail("The page rejected the value");
     }
 
     case "select": {
@@ -119,6 +128,16 @@ export function fillField(field: DetectedField, value: string, opts: FillOptions
     }
 
     case "checkbox": {
+      if (field.group) {
+        const wanted = value.split(/[;\n]+/).map((x) => x.trim()).filter(Boolean);
+        const idx = wanted.map((w) => matchOption(field.options ?? [], w));
+        const unknown = wanted.filter((_, i) => idx[i]! < 0);
+        if (unknown.length) return skip(`No option matches "${unknown.join('", "')}"`);
+        for (const i of idx) if (!field.group[i]!.checked) field.group[i]!.click();
+        return idx.every((i) => field.group![i]!.checked)
+          ? { key, status: "filled", value: idx.map((i) => field.options![i]).join("; ") }
+          : fail("The page rejected the value");
+      }
       const box = el as HTMLInputElement;
       const v = norm(value);
       const want = YES.has(v) ? true : NO.has(v) ? false : null;

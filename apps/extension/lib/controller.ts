@@ -1,8 +1,9 @@
 import {
-  describeField, detectValidationErrors, extractJobPosting, fillAll, scanForm,
+  describeField, detectValidationErrors, extractJobPosting, fillAllAsync, scanForm,
   type AnswerResult, type DetectedField, type JobPosting, type JobProfile, type RequirementMatch, type ValidationIssue,
 } from "@jobagent/core/page";
 import type { ApiPath, ApiReply } from "./messages";
+import { packCv, packResults, parsePack, type AnswerPack } from "./pack";
 import { buildReviewItems, editItem, toFillMap, toSavedAnswers, type ReviewItem } from "./review-model";
 
 export interface ControllerDeps {
@@ -30,6 +31,7 @@ export class Controller {
   needsConnect = false;
   busy = false;
   savedId: string | null = null;
+  pack: AnswerPack | null = null;
 
   constructor(private deps: ControllerDeps) {}
 
@@ -134,7 +136,8 @@ export class Controller {
 
   edit(key: string, text: string) {
     const i = this.items.find((x) => x.key === key);
-    if (i) { editItem(i, text); this.deps.onChange(); }
+    // No re-render here: redrawing would replace the box the user is typing in.
+    if (i) editItem(i, text);
   }
 
   approve(key: string, approved: boolean) {
@@ -142,21 +145,48 @@ export class Controller {
     if (i && i.supported && (!approved || i.text.trim())) { i.approved = approved; this.deps.onChange(); }
   }
 
+  /** Use answers prepared earlier, from a file on this computer. Nothing is uploaded. */
+  loadPack(text: string) {
+    try {
+      this.pack = parsePack(text);
+    } catch (e) {
+      return this.set((e as Error).message);
+    }
+    this.scan();
+    this.company = this.pack.job?.company || this.company;
+    this.title = this.pack.job?.title || this.title;
+    this.items = buildReviewItems(this.fields.map(describeField), packResults(this.pack, this.fields));
+    const cv = this.cvField();
+    const ready = this.items.filter((i) => i.approved).length;
+    const review = this.items.filter((i) => i.result?.status === "answered" && !i.approved).length;
+    const ask = this.items.filter((i) => i.result?.status === "needs_input").length;
+    this.set(`${ready} answers ready${cv ? " plus your CV" : ""}. ${review ? `${review} to read and tick. ` : ""}${ask ? `${ask} need your answer. ` : ""}Then press “Fill application”.`);
+  }
+
+  private cvField() {
+    return this.pack?.cv ? this.fields.find((f) => f.kind === "file" && !f.hasValue && /resume|\bcv\b|curriculum/i.test(f.label)) : undefined;
+  }
+
   // 3. Fill application
   fill() {
-    const map = toFillMap(this.items);
-    if (Object.keys(map).length === 0) return this.set("No approved answers to fill yet.");
-    // Re-scan first: a re-rendered page replaces elements, so stale references would silently fail.
-    const live = new Map(scanForm(this.deps.doc).map((f) => [f.key, f]));
-    this.fields = this.fields.map((f) => live.get(f.key) ?? f);
-    const outcomes = fillAll(this.fields.filter((f) => f.key in map), map);
-    for (const o of outcomes) {
-      const i = this.items.find((x) => x.key === o.key);
-      if (i) { i.outcome = o.status; i.outcomeReason = o.reason; }
-    }
-    const n = (s: string) => outcomes.filter((o) => o.status === s).length;
-    this.set(`Filled ${n("filled")}, skipped ${n("skipped")}, failed ${n("failed")}. Check the page, then submit it yourself.`);
-    this.deps.onChange();
+    return this.guarded(async () => {
+      // Re-scan first: a re-rendered page replaces elements, so stale references would silently fail.
+      const live = new Map(scanForm(this.deps.doc).map((f) => [f.key, f]));
+      this.fields = this.fields.map((f) => live.get(f.key) ?? f);
+      const map = toFillMap(this.items.filter((i) => i.outcome !== "filled" || i.userEdited));
+      const cvField = this.cvField();
+      const file = cvField && this.pack ? packCv(this.pack) : null;
+      const targets = this.fields.filter((f) => f.key in map || (file && f.key === cvField!.key));
+      if (targets.length === 0) return this.set("No approved answers to fill yet.");
+      this.set(`Filling ${targets.length} field${targets.length === 1 ? "" : "s"}…`);
+      const outcomes = await fillAllAsync(targets, map, file ? { files: { [cvField!.key]: file } } : {});
+      for (const o of outcomes) {
+        const i = this.items.find((x) => x.key === o.key);
+        if (i) { i.outcome = o.status; i.outcomeReason = o.reason; }
+      }
+      const n = (s: string) => outcomes.filter((o) => o.status === s).length;
+      this.set(`Filled ${n("filled")}, skipped ${n("skipped")}, failed ${n("failed")}. Check the page, then submit it yourself.`);
+    });
   }
 
   // 4. Review

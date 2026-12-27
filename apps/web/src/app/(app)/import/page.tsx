@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ChatImport } from "@/components/chat-import";
 
 export default function ImportCv() {
   const [state, setState] = useState<{ busy: boolean; msg?: string; ok?: boolean }>({ busy: false });
@@ -40,6 +41,7 @@ export default function ImportCv() {
           {state.msg} {state.ok && <Link className="underline" href="/profile">Review profile →</Link>}
         </p>
       )}
+      <ChatImport />
     </div>
   );
 }

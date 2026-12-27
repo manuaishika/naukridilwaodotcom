@@ -1,3 +1,4 @@
+import { countWords, parseWordLimit } from "@jobagent/core/page";
 import { Controller, type ControllerDeps } from "./controller";
 import type { ReviewItem } from "./review-model";
 
@@ -33,7 +34,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .body { padding: 10px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 button { cursor: pointer; border: 1px solid #d6d3d1; background: #fafaf9; border-radius: 8px; padding: 6px 10px; font-size: 12px; }
-button.primary { background: #4338ca; color: #fff !important; border-color: #4338ca; }
+button.primary { background: #2c5f4f; color: #fff !important; border-color: #2c5f4f; }
 button:disabled { opacity: .5; cursor: default; }
 .msg { color: #57534e; line-height: 1.4; } @media (prefers-color-scheme: dark) { .msg { color: #a8a29e; } }
 .card { border: 1px solid #e7e5e4; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -88,11 +89,21 @@ export function mountPanel(deps: Omit<ControllerDeps, "onChange"> & { webOrigin:
       const placeholder = i.options ? `One of: ${i.options.slice(0, 6).join(" / ")}` : "Write your own answer…";
       // short fields get a one-line box; only long-form questions get a textarea
       const area = i.kind === "textarea" ? h(doc, "textarea", { value: i.text, placeholder }) : h(doc, "input", { type: "text", value: i.text, placeholder });
-      area.addEventListener("input", () => controller.edit(i.key, area.value));
+      const limit = parseWordLimit(i.label);
+      const counter = limit ? h(doc, "div", { class: "small" }) : null;
+      const count = () => {
+        if (!counter) return;
+        const n = countWords(area.value);
+        counter.textContent = `${n} / ${limit} words`;
+        counter.className = n > limit! ? "err" : "small";
+      };
+      count();
+      area.addEventListener("input", () => { count(); controller.edit(i.key, area.value); });
       card.append(area);
-      card.append(h(doc, "label", { class: "small" },
-        h(doc, "input", { type: "checkbox", checked: i.approved, disabled: !i.text.trim(), onchange: (e: Event) => controller.approve(i.key, (e.target as HTMLInputElement).checked) }),
-        " Use this answer when filling"));
+      if (counter) card.append(counter);
+      const use = h(doc, "input", { type: "checkbox", checked: i.approved, disabled: !i.text.trim(), onchange: (e: Event) => { controller.approve(i.key, (e.target as HTMLInputElement).checked); } });
+      area.addEventListener("input", () => { use.checked = i.approved; use.disabled = !i.text.trim(); syncFill(); });
+      card.append(h(doc, "label", { class: "small" }, use, " Use this answer when filling"));
     }
     if (r) {
       if (r.evidence.length) card.append(h(doc, "div", { class: "small" }, "Based on: " + r.evidence.map((e) => `${e.label} (${e.provenance.replace("_", " ")})`).join("; ")));
@@ -105,7 +116,22 @@ export function mountPanel(deps: Omit<ControllerDeps, "onChange"> & { webOrigin:
     return card;
   }
 
+  let fillButton: HTMLButtonElement | null = null;
+  function syncFill() {
+    if (!fillButton) return;
+    const n = controller.items.filter((i) => i.approved).length;
+    fillButton.textContent = `3 Fill application${n ? ` (${n})` : ""}`;
+    fillButton.disabled = controller.busy || n === 0;
+  }
+
+  function pickPack() {
+    const input = h(doc, "input", { type: "file", accept: ".json,application/json" });
+    input.addEventListener("change", async () => { const f = input.files?.[0]; if (f) controller.loadPack(await f.text()); });
+    input.click();
+  }
+
   function render() {
+    const scroll = root.querySelector(".body")?.scrollTop ?? 0;
     root.replaceChildren();
     root.append(h(doc, "style", {}, CSS));
     const c = controller;
@@ -117,13 +143,14 @@ export function mountPanel(deps: Omit<ControllerDeps, "onChange"> & { webOrigin:
 
     const body = h(doc, "div", { class: "body" });
     body.append(h(doc, "div", { class: "msg", role: "status", "aria-live": "polite" }, c.message));
-    if (c.needsConnect) body.append(h(doc, "a", { href: `${deps.webOrigin}/extension`, target: "_blank", rel: "noopener noreferrer", style: "color:#4338ca" }, "Open the connect page"));
+    if (c.needsConnect) body.append(h(doc, "a", { href: `${deps.webOrigin}/extension`, target: "_blank", rel: "noopener noreferrer", style: "color:#2c5f4f" }, "Open the connect page"));
 
     body.append(h(doc, "div", { class: "row" },
       h(doc, "button", { onclick: () => c.scan(), disabled: c.busy }, "1 Scan application"),
       h(doc, "button", { onclick: () => void c.generate(), disabled: c.busy }, "2 Generate answers"),
-      h(doc, "button", { class: "primary", onclick: () => c.fill(), disabled: c.busy || c.items.every((i) => !i.approved) }, `3 Fill application${c.items.filter((i) => i.approved).length ? ` (${c.items.filter((i) => i.approved).length})` : ""}`),
+      (fillButton = h(doc, "button", { class: "primary", onclick: () => void c.fill() })),
       h(doc, "button", { onclick: () => c.check(), disabled: c.busy }, "4 Review errors"),
+      h(doc, "button", { onclick: () => pickPack(), disabled: c.busy }, "Load prepared answers"),
     ));
 
     if (c.job || c.posting) {
@@ -157,6 +184,8 @@ export function mountPanel(deps: Omit<ControllerDeps, "onChange"> & { webOrigin:
           h(doc, "button", { onclick: () => { collapsed = true; render(); }, "aria-label": "Minimise" }, "–"),
           h(doc, "button", { onclick: () => destroy(), "aria-label": "Close" }, "×"))),
       body));
+    syncFill();
+    body.scrollTop = scroll;
   }
 
   function destroy() {

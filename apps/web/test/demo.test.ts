@@ -139,3 +139,21 @@ describe("real API routes running against the demo store", () => {
     process.env.DEMO_MODE = saved;
   });
 });
+
+describe("saving extracted records", () => {
+  it("adds new ones for review and leaves skills the user already confirmed untouched", async () => {
+    const { insertExtracted } = await import("../src/lib/insert-extracted");
+    const skill = (name: string) => ({ provenance: "ai_suggested" as const, name, category: null, yearsExperience: null, sourceDocumentId: null });
+    const n = await insertExtracted(demoClient(), DEMO_USER_ID, { contact: {} as never, experiences: [], education: [], projects: [], achievements: [], dropped: [], skills: [skill("python"), skill("Zig"), skill("zig")] }, null);
+    expect(n).toBe(1);
+    const { data } = await demoClient().from("skills").select("name, provenance");
+    expect(data!.filter((r: any) => /python/i.test(r.name))).toEqual([{ name: "Python", provenance: "user_provided" }]);
+    expect(data!.find((r: any) => r.name === "Zig")).toMatchObject({ provenance: "ai_suggested" });
+  });
+
+  it("chat import says plainly when AI is off, and rejects oversized chats", async () => {
+    const { POST } = await import("../src/app/api/v1/chats/import/route");
+    expect((await POST(req("POST", "/x", { title: "t", text: "I built a thing for my research paper last year." }))).status).toBe(503);
+    expect((await POST(req("POST", "/x", { title: "t", text: "x".repeat(40_001) }))).status).toBe(400);
+  });
+});

@@ -14,6 +14,8 @@ export interface DetectedField {
   maxLength: number | null;
   /** autocomplete / name / id text, as a classifier hint */
   nameHint: string;
+  /** id and name attributes, for matching prepared answers to exact fields. */
+  domId: string;
   /** Nearest fieldset legend / heading, for display. */
   section: string | null;
   /** false => the scanner found it but will not fill it; see `reason`. */
@@ -126,6 +128,14 @@ function optionTexts(select: HTMLSelectElement): string[] {
     .map((o) => clean(o.textContent) || o.value);
 }
 
+/** The value a custom dropdown currently shows ("" when it only shows its placeholder). */
+export function comboboxValue(el: HTMLElement): string {
+  const box = el.closest('[class*="control"]') ?? el;
+  const shown = box.querySelector('[class*="single-value" i],[class*="singleValue" i]');
+  if (shown) return clean(shown.textContent);
+  return el.tagName === "INPUT" ? (el as HTMLInputElement).value.trim() : "";
+}
+
 /**
  * Detect fillable fields. Fields we can see but will not fill are returned with
  * supported:false and a reason, so the UI can tell the user instead of guessing.
@@ -161,9 +171,8 @@ export function scanForm(root: Root = document): DetectedField[] {
       if (input.readOnly) continue;
       if (el.getAttribute("role") === "combobox" || el.hasAttribute("aria-autocomplete") || el.getAttribute("aria-haspopup") === "listbox") {
         kind = "combobox";
-        supported = false;
-        reason = "Custom dropdown: choose this one yourself.";
         label = labelFor(el);
+        hasValue = comboboxValue(el) !== "";
       } else if (t === "radio") {
         const name = input.name;
         const form = input.form;
@@ -191,8 +200,7 @@ export function scanForm(root: Root = document): DetectedField[] {
           group = siblings;
           options = siblings.map((c) => labelFor(c) || c.value);
           label = legendFor(input) || humanize(name);
-          supported = false;
-          reason = "Multiple-choice checkboxes: choose these yourself.";
+          hasValue = siblings.some((c) => c.checked);
           element = siblings[0]!;
         } else {
           kind = "checkbox";
@@ -201,9 +209,9 @@ export function scanForm(root: Root = document): DetectedField[] {
         }
       } else if (t === "file") {
         kind = "file";
-        supported = false;
-        reason = "File upload: attach your CV yourself.";
-        label = labelFor(el);
+        // Upload widgets label the button ("Attach"); the real question labels the group around it.
+        label = legendFor(el) || labelFor(el);
+        hasValue = (input.files?.length ?? 0) > 0;
       } else {
         kind = (["email", "tel", "url", "number", "date"].includes(t) ? t : "text") as FieldKind;
         label = labelFor(el);
@@ -226,9 +234,8 @@ export function scanForm(root: Root = document): DetectedField[] {
       }
     } else if (el.getAttribute("role") === "combobox") {
       kind = "combobox";
-      supported = false;
-      reason = "Custom dropdown: choose this one yourself.";
       label = labelFor(el);
+      hasValue = comboboxValue(el) !== "";
     } else {
       kind = "contenteditable";
       supported = false;
@@ -262,6 +269,7 @@ export function scanForm(root: Root = document): DetectedField[] {
       required: isRequired(el, label),
       maxLength: typeof ml === "number" && ml > 0 && ml < 1_000_000 ? ml : null,
       nameHint: autocomplete && !["on", "off"].includes(autocomplete) ? autocomplete : nameHint,
+      domId: [el.getAttribute("id"), el.getAttribute("name")].filter(Boolean).join(" "),
       section: legendFor(el) || null,
       supported,
       reason,

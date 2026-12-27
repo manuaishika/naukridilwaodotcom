@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./form": "./src/form/index.ts",
     "./testing": "./src/testing.ts",
-    "./page": "./src/page.ts"
+    "./page": "./src/page.ts",
+    "./chats": "./src/chats.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -15,7 +15,7 @@ const Body = z.object({
   answers: z
     .array(
       z.object({
-        question: z.string().max(600),
+        question: z.string().max(4000),
         type: z.string().max(60),
         answer: z.string().max(10_000).nullable(),
         status: z.enum(["draft", "edited", "approved", "filled", "needs_input"]),

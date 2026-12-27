@@ -10,7 +10,7 @@ const Body = z.object({
     .array(
       z.object({
         key: z.string().max(200),
-        label: z.string().min(1).max(600),
+        label: z.string().min(1).max(4000),
         inputType: z.string().max(40).optional(),
         options: z.array(z.string().max(200)).max(60).optional(),
         nameHint: z.string().max(200).optional(),

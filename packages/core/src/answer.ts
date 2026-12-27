@@ -2,6 +2,7 @@ import { z } from "zod";
 import { classifyQuestion, type QuestionType, type Strategy } from "./classify";
 import { buildEvidence, totalYearsExperience } from "./evidence";
 import { checkGrounding } from "./grounding";
+import { countWords, parseWordLimit } from "./limits";
 import { generateStructured } from "./llm/structured";
 import type { LlmProvider } from "./llm/types";
 import { findSavedAnswer, retrieveEvidence, TYPE_CONFIG } from "./retrieve";
@@ -99,6 +100,7 @@ function directAnswer(type: QuestionType, profile: CareerProfile): { value: stri
     case "github": return { value: pick("github"), label: "Profile: GitHub" };
     case "portfolio": return { value: pick("portfolio", "website"), label: "Profile: portfolio" };
     case "website": return { value: pick("website", "portfolio"), label: "Profile: website" };
+    case "school": return { value: profile.education.find((e) => e.provenance !== "ai_suggested")?.institution ?? null, label: "Profile: education" };
     case "current_company": return { value: current?.company ?? null, label: "Profile: current job" };
     case "current_title": return { value: current?.title ?? null, label: "Profile: current job" };
     default: return null;
@@ -178,6 +180,9 @@ Style: plain, specific and direct. Lead with what the applicant did, then the re
 
 function lengthGuide(q: FormQuestion, type: QuestionType): string {
   if (q.maxLength && q.maxLength > 0) return `at most ${Math.max(40, Math.floor(q.maxLength * 0.9))} characters`;
+  const words = parseWordLimit(q.label);
+  if (words) return `at most ${Math.floor(words * 0.92)} words (the form's limit is ${words}); use most of the space`;
+  if (type === "interest_keywords") return "one to three short keywords separated by commas, nothing else";
   if (type === "cover_letter") return "roughly 200 to 300 words in three short paragraphs";
   if (q.inputType === "textarea") return "roughly 80 to 150 words";
   return "one or two sentences, under 300 characters";
@@ -308,6 +313,9 @@ async function answerOne(
   const user = [
     `<question>${q.label}</question>`,
     `Length: ${lengthGuide(q, cls.type)}.`,
+    ...(cfg?.opinion
+      ? ["This question asks for the applicant's own ideas. You may propose one specific idea that follows from the evidence and the job. Anything said about the applicant must still come from the evidence. Do not cite papers, people, benchmarks or numbers that are not in the evidence or the job block."]
+      : []),
     jobBlock(opts.job),
     "<evidence_items>",
     renderEvidence(items),
@@ -343,7 +351,12 @@ async function answerOne(
     warnings.push(`Answer is ${out.answer.length} characters; the field allows ${q.maxLength}. Shorten it before submitting.`);
   }
 
-  const confidence = computeConfidence({
+  const wordLimit = parseWordLimit(q.label);
+  if (wordLimit && countWords(out.answer) > wordLimit) {
+    warnings.push(`Answer is ${countWords(out.answer)} words; the question allows ${wordLimit}. Shorten it before submitting.`);
+  }
+
+  const confidence: Confidence = cfg?.opinion ? "low" : computeConfidence({
     sufficiency: retrieval.sufficiency,
     evidence: citedItems,
     ungrounded: grounding.ungrounded.length,
@@ -360,9 +373,10 @@ async function answerOne(
     confidence,
     missingInfo: missing,
     ungroundedClaims: grounding.ungrounded,
-    askUser: grounding.ungrounded.length
-      ? [`Please check these details, they are not in your profile: ${grounding.ungrounded.join(", ")}`]
-      : [],
+    askUser: [
+      ...(cfg?.opinion ? ["This is a suggested idea, not something you told us. Use it only if you really think it."] : []),
+      ...(grounding.ungrounded.length ? [`Please check these details, they are not in your profile: ${grounding.ungrounded.join(", ")}`] : []),
+    ],
     warnings,
   };
 }

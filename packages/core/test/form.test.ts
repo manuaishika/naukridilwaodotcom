@@ -46,9 +46,9 @@ describe("scanForm", () => {
     expect(by["I agree to the privacy policy"]).toMatchObject({ kind: "checkbox" });
   });
 
-  it("marks file uploads as unsupported and skips hidden, password, disabled and honeypot fields", () => {
+  it("finds file uploads and skips hidden, password, disabled and honeypot fields", () => {
     const fields = scanForm(document);
-    expect(fields.find((f) => f.kind === "file")).toMatchObject({ supported: false });
+    expect(fields.find((f) => f.kind === "file")).toMatchObject({ label: "Resume/CV", hasValue: false });
     const labels = fields.map((f) => f.label);
     expect(labels.join("|")).not.toMatch(/csrf|pw|honeypot|dis/i);
     expect(fields.some((f) => f.element.getAttribute("type") === "password")).toBe(false);
@@ -75,11 +75,11 @@ describe("scanForm", () => {
     expect(labels).toEqual(["Years of experience", "b", "Your website"]);
   });
 
-  it("marks custom comboboxes and multi-checkbox groups as unsupported rather than guessing", () => {
+  it("detects custom comboboxes and multi-checkbox groups", () => {
     mount(`<label for="c">Skills</label><input id="c" role="combobox" aria-autocomplete="list">
       <fieldset><legend>Tools you use</legend><label><input type="checkbox" name="t" value="a"> A</label><label><input type="checkbox" name="t" value="b"> B</label></fieldset>`);
     const f = scanForm(document);
-    expect(f.map((x) => [x.kind, x.supported])).toEqual([["combobox", false], ["checkbox", false]]);
+    expect(f.map((x) => [x.kind, x.supported])).toEqual([["combobox", true], ["checkbox", true]]);
   });
 
   it("reaches fields inside open shadow roots", () => {
@@ -142,7 +142,7 @@ describe("fillField", () => {
     expect((document.getElementById("why") as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("never fills unsupported fields", () => {
+  it("fillField never touches an upload field; files go through attachFile", () => {
     const f = scanForm(document).find((x) => x.kind === "file")!;
     expect(fillField(f, "cv.pdf").status).toBe("skipped");
   });

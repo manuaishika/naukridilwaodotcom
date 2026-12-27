@@ -1,6 +1,7 @@
 import type { AnswerResult } from "@jobagent/core/page";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mountPanel } from "../lib/panel";
+import { parsePack } from "../lib/pack";
 import type { ApiPath, ApiReply } from "../lib/messages";
 import { buildReviewItems, defaultApproved, toFillMap } from "../lib/review-model";
 
@@ -47,9 +48,9 @@ describe("review model", () => {
 
   it("never includes unsupported or unapproved items in the fill map", () => {
     const fields = [
-      { key: "a", label: "A", kind: "text", required: false, maxLength: null, nameHint: "", section: null, supported: true, hasValue: false },
-      { key: "b", label: "B", kind: "file", required: false, maxLength: null, nameHint: "", section: null, supported: false, hasValue: false },
-      { key: "c", label: "C", kind: "text", required: false, maxLength: null, nameHint: "", section: null, supported: true, hasValue: true },
+      { key: "a", label: "A", kind: "text", required: false, maxLength: null, nameHint: "", domId: "", section: null, supported: true, hasValue: false },
+      { key: "b", label: "B", kind: "file", required: false, maxLength: null, nameHint: "", domId: "", section: null, supported: false, hasValue: false },
+      { key: "c", label: "C", kind: "text", required: false, maxLength: null, nameHint: "", domId: "", section: null, supported: true, hasValue: true },
     ] as const;
     const items = buildReviewItems([...fields], [ans({ key: "a", question: "A", answer: "x" }), ans({ key: "b", question: "B", answer: "y" }), ans({ key: "c", question: "C", answer: "z" })]);
     expect(toFillMap(items)).toEqual({ a: "x" }); // b unsupported, c already has user-typed value
@@ -76,7 +77,7 @@ describe("assistant flow (real DOM, fake API)", () => {
     expect(c.fields.filter((f) => f.supported)).toHaveLength(5);
     await c.generate();
     expect(calls.map((x) => x.path)).toEqual(["/api/v1/answers"]); // no posting on this page, so no job analysis
-    c.fill();
+    await c.fill();
 
     expect((document.getElementById("fn") as HTMLInputElement).value).toBe("Priya");
     expect((document.getElementById("em") as HTMLInputElement).value).toBe("p@example.com");
@@ -89,10 +90,10 @@ describe("assistant flow (real DOM, fake API)", () => {
 
   it("does not fill a low-confidence answer until the user approves it", async () => {
     const { c } = setup([ans({ key: "describe-a-time-you-demonstrated-leadership:textarea", question: "q", answer: "Maybe I led things.", confidence: "low", ungroundedClaims: ["Google"] })]);
-    c.scan(); await c.generate(); c.fill();
+    c.scan(); await c.generate(); await c.fill();
     expect((document.getElementById("q1") as HTMLTextAreaElement).value).toBe("");
     c.approve("describe-a-time-you-demonstrated-leadership:textarea", true);
-    c.fill();
+    await c.fill();
     expect((document.getElementById("q1") as HTMLTextAreaElement).value).toBe("Maybe I led things.");
   });
 
@@ -101,7 +102,7 @@ describe("assistant flow (real DOM, fake API)", () => {
     const { c } = setup([ans({ key, question: "q", type: "behavioral_conflict", status: "needs_input", confidence: "none" })]);
     c.scan(); await c.generate();
     c.edit(key, "My own words about a conflict.");
-    c.fill();
+    await c.fill();
     expect((document.getElementById("q2") as HTMLTextAreaElement).value).toBe("My own words about a conflict.");
   });
 
@@ -162,5 +163,52 @@ describe("job title prefill from the page title", () => {
     document.title = title;
     c.scan();
     expect([c.title, c.company]).toEqual([role, company]);
+  });
+});
+
+describe("editing in the panel", () => {
+  it("keeps the same text box (focus, cursor, scroll) while the user types, and updates approval live", async () => {
+    const { c, panel } = setup([ans({ key: "describe-a-time-you-demonstrated-leadership:textarea", question: "q", status: "needs_input", confidence: "none" })]);
+    c.scan(); await c.generate();
+    const box = panel.root.querySelector("textarea")!;
+    box.value = "My answer";
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(panel.root.querySelector("textarea")).toBe(box); // not re-created on each keystroke
+    expect(box.closest(".card")!.querySelector<HTMLInputElement>("input[type=checkbox]")!.checked).toBe(true);
+    const fill = [...panel.root.querySelectorAll("button")].find((b) => b.textContent!.includes("Fill application"))!;
+    expect(fill.disabled).toBe(false);
+    expect(fill.textContent).toContain("(1)");
+  });
+});
+
+describe("answer packs (no account, server or key)", () => {
+  const pack = (answers: object[], extra = {}) => JSON.stringify({ version: 1, job: { title: "Intern", company: "Lab" }, answers, ...extra });
+
+  it("fills by field id or label, holds back answers marked for review, and calls no API", async () => {
+    const { c, calls } = setup([]);
+    c.loadPack(pack([{ field: "fn", value: "Asha" }, { label: "Describe a time you demonstrated leadership", value: "Draft text", review: true }, { field: "q2", value: "", note: "Tell us in your words" }]));
+    await c.fill();
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+    expect([v("fn"), v("q1"), v("q2")]).toEqual(["Asha", "", ""]);
+    c.approve("describe-a-time-you-demonstrated-leadership:textarea", true);
+    await c.fill();
+    expect(v("q1")).toBe("Draft text");
+    expect([c.title, c.company]).toEqual(["Intern", "Lab"]);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("attaches the CV to the CV field only, and never answers a certification", async () => {
+    const { c } = setup([]);
+    document.body.innerHTML = `<label for="cv">Resume/CV</label><input id="cv" type="file" accept=".pdf"><label for="cl">Cover Letter</label><input id="cl" type="file"><label for="ce">I hereby certify this is true</label><select id="ce"><option value=""></option><option>I agree</option></select>`;
+    c.loadPack(pack([{ field: "ce", value: "I agree" }], { cv: { name: "me.pdf", type: "application/pdf", base64: btoa("%PDF-") } }));
+    await c.fill();
+    const files = (id: string) => [...((document.getElementById(id) as HTMLInputElement).files ?? [])].map((f) => f.name);
+    expect(files("cv")).toEqual(["me.pdf"]);
+    expect(files("cl")).toEqual([]);
+    expect((document.getElementById("ce") as HTMLSelectElement).value).toBe("");
+  });
+
+  it("rejects files that are not packs", () => {
+    for (const bad of ["nope", "{}", '{"version":1,"answers":[{"value":"x"}]}']) expect(() => parsePack(bad)).toThrow();
   });
 });

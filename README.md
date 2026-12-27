@@ -84,9 +84,34 @@ shots are canned**, because no model or backend was connected; the filling and r
 
 The product name “Jobwise” is a placeholder: change `APP_NAME` in `apps/web/src/lib/brand.ts`.
 
+## Prepared answers (no account, server or key)
+
+The panel's **Load prepared answers** button reads a JSON file from your computer and fills the form from it. Nothing
+in it is uploaded or stored by the extension. (Attaching a CV makes the *application site* upload it, as usual.)
+
+```json
+{ "version": 1,
+  "job": { "title": "Research Intern", "company": "Example Lab" },
+  "answers": [
+    { "field": "first_name", "value": "Asha" },
+    { "label": "Describe a research project", "value": "…", "review": true, "note": "Read before using" },
+    { "field": "visa", "value": "", "note": "Only you can answer this" } ],
+  "cv": { "name": "cv.pdf", "type": "application/pdf", "base64": "…" } }
+```
+
+`field` is the form field's id (Greenhouse publishes these per job); `label` matches the start of the question.
+`review: true` answers are shown but not filled until you tick them. Certifications and agreements are never filled,
+even if the file contains an answer. Keep these files out of git: they hold personal details.
+
+## Import from Claude chats
+
+**Import CV → Import from your Claude chats** takes the `conversations.json` from Claude's data export. It is read in
+your browser, only your own messages are kept, only the chats you tick are sent, and everything found waits for your
+review before it can be used. Needs a model key, and has not been run against a real model yet.
+
 ## What is and isn't verified
 
-Verified by automated tests (148 passing): classification, evidence/provenance filtering, retrieval,
+Verified by automated tests (183 passing): classification, evidence/provenance filtering, retrieval,
 grounding, the answer engine (with a scripted fake model), CV-extraction hallucination filtering, job
 extraction, form detection/fill/validation on DOM fixtures, the database schema + row-level security
 (in an in-process Postgres with Supabase stubs), session/token handling, the assistant's review flow,
@@ -97,16 +122,18 @@ and the real built extension bundles (minimal permissions, no SDK/keys shipped, 
 * Any call to a real LLM. The Anthropic adapter type-checks against the SDK, but has not been run; the
   OpenAI-compatible adapter has not been run either. Answer *quality* is therefore untested.
 * A live Supabase project: real auth and storage. The API routes are exercised end to end only against the in-memory demo store.
-* Loading the extension in Chrome/Edge/Firefox/Safari, or filling a real ATS (Greenhouse, Lever, Workday…).
-  Real pages will expose cases the fixtures don't.
+* Loading the extension in Chrome/Edge/Firefox/Safari, as an installed extension.
 * PDF/DOCX text extraction on real-world CVs. PDF text extraction is tested on a hand-built PDF; DOCX is not tested.
 * Safari conversion/signing (see [docs/SAFARI.md](docs/SAFARI.md)).
 
-**Known gaps:** custom dropdowns (React-Select, Workday), file-upload fields, rich-text editors and
-cross-origin iframes are detected but not filled; scanned PDFs need OCR; no rate limiting beyond input
-size caps; CV-version management UI and answer-history view are not built; retrieval is lexical
-(embeddings are planned) so paraphrased evidence may be missed. In that case the assistant asks you
-rather than guessing.
+**Checked on a live form:** the built extension script was run on a real Greenhouse application page with made-up
+details and every outgoing request blocked. It filled text fields, custom dropdowns (including the remote city and
+school lists), checkbox groups and the CV upload, left agreements and voluntary questions alone, and never submitted.
+Other application systems (Workday, Lever, Ashby) have not been tried.
+
+**Known gaps:** rich-text editors and cross-origin iframes are not filled; scanned PDFs need OCR; no rate limiting
+beyond input size caps; CV-version management and answer history are not built; retrieval is lexical (embeddings are
+planned) so paraphrased evidence may be missed. In that case the assistant asks you rather than guessing.
 
 ## What leaves your browser
 
